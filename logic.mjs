@@ -39,53 +39,7 @@ export const TARGET_STICKERS = Object.freeze(
     .map((item) => Object.freeze({ ...item })),
 );
 
-const TARGET_BY_ORIENTATION = new Map(TARGET_STICKERS.map((item) => [item.orientation, item]));
 const EDGE_BY_ID = new Map(EDGE_PIECES.map((item) => [item.id, item]));
-
-// In classic M2, the second target in each memo pair sees the M-slice displaced.
-export const M2_SECOND_TARGET = Object.freeze({
-  UF: "DB",
-  DB: "UF",
-  FU: "BD",
-  BD: "FU",
-});
-
-const PAIR_WORDS = Object.freeze({
-  あい: "あいさつ",
-  あけ: "あけぼの",
-  あさ: "あさひ",
-  あし: "あしあと",
-  あめ: "あめだま",
-  いえ: "いえなみ",
-  いし: "いしころ",
-  いす: "いす取り",
-  うた: "うたごえ",
-  うみ: "うみねこ",
-  えき: "えきまえ",
-  かさ: "かさ雲",
-  かめ: "かめのこ",
-  きつ: "きつね",
-  きり: "きりん",
-  けし: "けしき",
-  けむ: "けむり",
-  さけ: "さけ茶漬け",
-  さる: "さる山",
-  しま: "しまうま",
-  すし: "すし桶",
-  せみ: "せみしぐれ",
-  たい: "たいよう",
-  たき: "たき火",
-  ちす: "ちず帳",
-  つき: "つき明かり",
-  てら: "てらこや",
-  まめ: "まめ電球",
-  みみ: "みみかき",
-  むし: "むしめがね",
-  めし: "めし茶碗",
-  りす: "りす小屋",
-  るり: "るり色",
-  れき: "れきし",
-});
 
 function sticker(letter, orientation, face, index, buffer = false) {
   return { letter, orientation, face, index, buffer };
@@ -233,48 +187,23 @@ function pick(items, random) {
   return items[Math.floor(random() * items.length)];
 }
 
-function targetForOrientation(orientation) {
-  const target = TARGET_BY_ORIENTATION.get(orientation);
-  if (!target) throw new Error(`Unknown target: ${orientation}`);
-  return target;
-}
-
 function mateOf(target) {
   const piece = EDGE_BY_ID.get(target.edge);
   return piece.stickers.find((item) => item.orientation !== target.orientation);
 }
 
-function mnemonicFor(pair) {
-  if (PAIR_WORDS[pair]) return PAIR_WORDS[pair];
-  const tails = ["ロボ", "ねこ", "パン", "スター", "タワー", "ボックス", "ドラゴン"];
-  const code = [...pair].reduce((sum, character) => sum + character.codePointAt(0), 0);
-  return `${pair}${tails[code % tails.length]}`;
-}
-
-export function createPairChallenge(random = Math.random) {
-  const first = pick(TARGET_STICKERS, random);
-  const secondRaw = pick(TARGET_STICKERS.filter((item) => item.edge !== first.edge), random);
-  const correctedOrientation = M2_SECOND_TARGET[secondRaw.orientation] ?? secondRaw.orientation;
-  const secondMemo = targetForOrientation(correctedOrientation);
-  const firstMate = mateOf(first);
-  const secondMate = mateOf(secondRaw);
+export function createEdgeChallenge(random = Math.random) {
+  const target = pick(TARGET_STICKERS, random);
+  const mate = mateOf(target);
   const state = emptyFaceState();
 
-  // Classic M2 trace begins on the D-facing sticker of the DF buffer.
-  state.D[1] = first.face;
-  state.F[7] = firstMate.face;
+  for (const face of FACES) state[face][4] = face;
+  state.D[1] = target.face;
+  state.F[7] = mate.face;
 
-  // The next piece sits in the home slot of the first oriented target.
-  state[first.face][first.index] = secondRaw.face;
-  state[firstMate.face][firstMate.index] = secondMate.face;
-
-  const pair = first.letter + secondMemo.letter;
   return Object.freeze({
-    first: Object.freeze({ ...first }),
-    secondRaw: Object.freeze({ ...secondRaw }),
-    secondMemo: Object.freeze({ ...secondMemo }),
+    target: Object.freeze({ ...target }),
     state,
-    pair,
-    mnemonic: mnemonicFor(pair),
+    letter: target.letter,
   });
 }

@@ -157,19 +157,10 @@ button {
   transform: translateY(0);
 }
 
-.answer-pair {
-  font-size: 28px;
+.answer-letter {
+  font-size: 34px;
   font-weight: 650;
-  line-height: 32px;
-  letter-spacing: 0.08em;
-}
-
-.answer-word {
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 17px;
-  letter-spacing: 0.035em;
+  line-height: 40px;
 }
 
 .cube-stage {
