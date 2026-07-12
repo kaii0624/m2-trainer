@@ -24,6 +24,11 @@ for (const [name, hex] of Object.entries(sampledColors)) {
   assert.ok(css.includes(`--sticker-${name}: ${hex};`), `${name} sampled color`);
 }
 
+const stickerRule = css.match(/\.sticker\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
+assert.ok(stickerRule.includes("border: 0;"), "flat sticker border");
+assert.ok(!stickerRule.includes("background-image"), "no color overlay");
+assert.ok(!stickerRule.includes("box-shadow"), "no sticker shadow");
+
 for (const eventName of [
   "gesturestart",
   "gesturechange",

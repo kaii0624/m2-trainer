@@ -255,16 +255,9 @@ button {
   --piece-color: var(--sticker-black);
   min-width: 0;
   min-height: 0;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 0;
   border-radius: clamp(5px, 1.45vw, 8px);
   background-color: var(--piece-color);
-  background-image:
-    radial-gradient(circle at 20% 16%, rgba(255, 255, 255, 0.1), transparent 34%),
-    linear-gradient(325deg, rgba(0, 0, 0, 0.24), transparent 52%);
-  box-shadow:
-    inset 1px 1px 1px rgba(255, 255, 255, 0.11),
-    inset -2px -3px 5px rgba(0, 0, 0, 0.22),
-    0 0 0 1px rgba(0, 0, 0, 0.48);
   transition: background-color 180ms ease, filter 180ms ease;
 }
 
