@@ -1,7 +1,7 @@
 import {
   FACES,
   applyScramble,
-  createPairChallenge,
+  createEdgeChallenge,
   generateScramble,
 } from "./logic.mjs";
 
@@ -9,20 +9,19 @@ const cube = document.querySelector("#cube");
 const stage = document.querySelector("#cube-stage");
 const scrambleReadout = document.querySelector("#scramble");
 const answer = document.querySelector("#answer");
-const answerPair = document.querySelector("#answer-pair");
-const answerWord = document.querySelector("#answer-word");
+const answerLetter = document.querySelector("#answer-letter");
 const analysisControls = document.querySelector("#controls-analysis");
-const pairControls = document.querySelector("#controls-pair");
+const edgeControls = document.querySelector("#controls-edge");
 const scrambleButton = document.querySelector("#new-scramble");
 const cornersButton = document.querySelector("#toggle-corners");
 const revealButton = document.querySelector("#reveal-answer");
-const nextPairButton = document.querySelector("#next-pair");
+const nextEdgeButton = document.querySelector("#next-edge");
 const tabs = [...document.querySelectorAll(".tab")];
 
 const stickerElements = Object.fromEntries(FACES.map((face) => [face, []]));
 let mode = "analysis";
 let analysisState;
-let pairChallenge;
+let edgeChallenge;
 let cornersHidden = false;
 let answerVisible = false;
 let pitch = -24;
@@ -92,12 +91,11 @@ function hideAnswer() {
   revealButton.setAttribute("aria-label", "正解を見る");
 }
 
-function newPair() {
-  pairChallenge = createPairChallenge();
-  answerPair.textContent = pairChallenge.pair;
-  answerWord.textContent = pairChallenge.mnemonic;
+function newEdge() {
+  edgeChallenge = createEdgeChallenge();
+  answerLetter.textContent = edgeChallenge.letter;
   hideAnswer();
-  if (mode === "pair") drawCube(pairChallenge.state);
+  if (mode === "edge") drawCube(edgeChallenge.state);
 }
 
 function toggleAnswer() {
@@ -123,9 +121,9 @@ function setMode(nextMode) {
   scrambleReadout.hidden = !isAnalysis;
   answer.hidden = isAnalysis || !answerVisible;
   analysisControls.hidden = !isAnalysis;
-  pairControls.hidden = isAnalysis;
+  edgeControls.hidden = isAnalysis;
   cube.classList.toggle("hide-corners", isAnalysis && cornersHidden);
-  drawCube(isAnalysis ? analysisState : pairChallenge.state);
+  drawCube(isAnalysis ? analysisState : edgeChallenge.state);
 }
 
 function toggleCorners() {
@@ -215,18 +213,18 @@ tabs.forEach((tab, index) => {
 scrambleButton.addEventListener("click", newScramble);
 cornersButton.addEventListener("click", toggleCorners);
 revealButton.addEventListener("click", toggleAnswer);
-nextPairButton.addEventListener("click", newPair);
+nextEdgeButton.addEventListener("click", newEdge);
 
 buildCube();
 newScramble();
-newPair();
+newEdge();
 setCubeTransform();
 
 window.__M2_TRAINER__ = Object.freeze({
   get mode() { return mode; },
-  get pairChallenge() { return pairChallenge; },
+  get edgeChallenge() { return edgeChallenge; },
   get analysisState() { return analysisState; },
   setMode,
   newScramble,
-  newPair,
+  newEdge,
 });

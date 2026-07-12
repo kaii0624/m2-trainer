@@ -31,18 +31,18 @@
         </button>
         <button
           class="tab"
-          id="tab-pair"
+          id="tab-edge"
           type="button"
           role="tab"
-          aria-label="レターペア"
+          aria-label="エッジ文字"
           aria-selected="false"
           aria-controls="workspace"
-          data-mode="pair"
+          data-mode="edge"
           tabindex="-1"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M5.5 7.5h8.2M10.3 16.5h8.2" />
-            <path d="m13.7 7.5 2.1-2.1m-2.1 2.1 2.1 2.1M10.3 16.5l-2.1-2.1m2.1 2.1-2.1 2.1" />
+            <path d="M5.5 16.5 15.8 6.2" />
+            <path d="M11.9 6.2h3.9v3.9" />
           </svg>
         </button>
       </nav>
@@ -51,8 +51,7 @@
         <div class="readout">
           <div class="scramble" id="scramble"></div>
           <div class="answer" id="answer" hidden>
-            <span class="answer-pair" id="answer-pair"></span>
-            <span class="answer-word" id="answer-word"></span>
+            <span class="answer-letter" id="answer-letter"></span>
           </div>
         </div>
 
@@ -86,7 +85,7 @@
           </button>
         </div>
 
-        <div class="controls controls-pair" id="controls-pair" hidden>
+        <div class="controls controls-edge" id="controls-edge" hidden>
           <span></span>
           <button
             class="action action-main"
@@ -103,7 +102,7 @@
               <path d="M4 4 20 20M9.7 7.1c.7-.2 1.5-.3 2.3-.3 5.6 0 8.8 5.2 8.8 5.2a15 15 0 0 1-2.3 2.9M6.3 8.3A15.8 15.8 0 0 0 3.2 12s3.2 5.2 8.8 5.2c1.2 0 2.3-.2 3.3-.6M10.3 10.3a2.4 2.4 0 0 0 3.4 3.4" />
             </svg>
           </button>
-          <button class="action action-side" id="next-pair" type="button" aria-label="次の問題">
+          <button class="action action-side" id="next-edge" type="button" aria-label="次の問題">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M5 7h2.2c5.2 0 4.4 10 9.6 10H19M16.5 4.5 19 7l-2.5 2.5" />
               <path d="M5 17h2.2c1.5 0 2.4-.9 3.2-2.1M13.5 7.1c.9-.1 1.8-.1 3.3-.1H19M16.5 14.5 19 17l-2.5 2.5" />
