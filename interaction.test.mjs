@@ -11,6 +11,19 @@ assert.match(html, /maximum-scale=1/);
 assert.match(html, /user-scalable=no/);
 assert.match(css, /html,\s*body\s*\{[\s\S]*?touch-action:\s*none;/);
 
+const sampledColors = {
+  white: "#ecf1ee",
+  green: "#2ba241",
+  red: "#e9331b",
+  blue: "#1257b7",
+  orange: "#f8720c",
+  yellow: "#cbcb17",
+};
+
+for (const [name, hex] of Object.entries(sampledColors)) {
+  assert.ok(css.includes(`--sticker-${name}: ${hex};`), `${name} sampled color`);
+}
+
 for (const eventName of [
   "gesturestart",
   "gesturechange",
