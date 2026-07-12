@@ -31,6 +31,25 @@ let inertiaFrame = 0;
 let velocityX = 0;
 let velocityY = 0;
 
+function preventBrowserZoom(event) {
+  event.preventDefault();
+}
+
+for (const eventName of ["gesturestart", "gesturechange", "gestureend"]) {
+  document.addEventListener(eventName, preventBrowserZoom, { passive: false });
+}
+
+for (const eventName of ["touchstart", "touchmove"]) {
+  document.addEventListener(eventName, (event) => {
+    if (event.touches.length > 1) preventBrowserZoom(event);
+  }, { passive: false });
+}
+
+document.addEventListener("dblclick", preventBrowserZoom, { passive: false });
+document.addEventListener("wheel", (event) => {
+  if (event.ctrlKey) preventBrowserZoom(event);
+}, { passive: false });
+
 function buildCube() {
   for (const face of FACES) {
     const faceElement = document.createElement("div");
@@ -159,6 +178,7 @@ function startInertia() {
 }
 
 stage.addEventListener("pointerdown", (event) => {
+  if (pointer) return;
   stopInertia();
   stage.setPointerCapture(event.pointerId);
   pointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
