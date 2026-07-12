@@ -33,6 +33,7 @@ body {
   margin: 0;
   overflow: hidden;
   overscroll-behavior: none;
+  touch-action: none;
   background: var(--bg);
 }
 
@@ -42,6 +43,7 @@ body {
   color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Hiragino Sans", sans-serif;
   -webkit-font-smoothing: antialiased;
+  -webkit-touch-callout: none;
   user-select: none;
 }
 

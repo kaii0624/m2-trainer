@@ -3,6 +3,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node ./logic.test.mjs"
+    "test": "node ./logic.test.mjs && node ./interaction.test.mjs"
   }
 }
