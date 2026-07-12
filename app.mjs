@@ -1,0 +1,232 @@
+import {
+  FACES,
+  applyScramble,
+  createPairChallenge,
+  generateScramble,
+} from "./logic.mjs";
+
+const cube = document.querySelector("#cube");
+const stage = document.querySelector("#cube-stage");
+const scrambleReadout = document.querySelector("#scramble");
+const answer = document.querySelector("#answer");
+const answerPair = document.querySelector("#answer-pair");
+const answerWord = document.querySelector("#answer-word");
+const analysisControls = document.querySelector("#controls-analysis");
+const pairControls = document.querySelector("#controls-pair");
+const scrambleButton = document.querySelector("#new-scramble");
+const cornersButton = document.querySelector("#toggle-corners");
+const revealButton = document.querySelector("#reveal-answer");
+const nextPairButton = document.querySelector("#next-pair");
+const tabs = [...document.querySelectorAll(".tab")];
+
+const stickerElements = Object.fromEntries(FACES.map((face) => [face, []]));
+let mode = "analysis";
+let analysisState;
+let pairChallenge;
+let cornersHidden = false;
+let answerVisible = false;
+let pitch = -24;
+let yaw = -32;
+let pointer = null;
+let inertiaFrame = 0;
+let velocityX = 0;
+let velocityY = 0;
+
+function buildCube() {
+  for (const face of FACES) {
+    const faceElement = document.createElement("div");
+    faceElement.className = "cube-face";
+    faceElement.dataset.face = face;
+
+    for (let index = 0; index < 9; index += 1) {
+      const row = Math.floor(index / 3);
+      const column = index % 3;
+      const sticker = document.createElement("span");
+      sticker.className = "sticker";
+      sticker.dataset.kind = row === 1 && column === 1
+        ? "center"
+        : row === 1 || column === 1
+          ? "edge"
+          : "corner";
+      sticker.dataset.color = face;
+      faceElement.append(sticker);
+      stickerElements[face].push(sticker);
+    }
+
+    cube.append(faceElement);
+  }
+}
+
+function drawCube(state) {
+  for (const face of FACES) {
+    state[face].forEach((color, index) => {
+      stickerElements[face][index].dataset.color = color;
+    });
+  }
+}
+
+function setCubeTransform() {
+  cube.style.transform = `rotateX(${pitch}deg) rotateY(${yaw}deg)`;
+}
+
+function newScramble() {
+  const moves = generateScramble();
+  analysisState = applyScramble(moves);
+  scrambleReadout.textContent = moves.join(" ");
+  if (mode === "analysis") drawCube(analysisState);
+  scrambleButton.animate(
+    [
+      { transform: "rotate(0deg) scale(1)" },
+      { transform: "rotate(130deg) scale(.94)" },
+      { transform: "rotate(0deg) scale(1)" },
+    ],
+    { duration: 260, easing: "ease-out" },
+  );
+}
+
+function hideAnswer() {
+  answerVisible = false;
+  answer.classList.remove("is-visible");
+  answer.hidden = true;
+  revealButton.setAttribute("aria-pressed", "false");
+  revealButton.setAttribute("aria-label", "正解を見る");
+}
+
+function newPair() {
+  pairChallenge = createPairChallenge();
+  answerPair.textContent = pairChallenge.pair;
+  answerWord.textContent = pairChallenge.mnemonic;
+  hideAnswer();
+  if (mode === "pair") drawCube(pairChallenge.state);
+}
+
+function toggleAnswer() {
+  answerVisible = !answerVisible;
+  answer.hidden = !answerVisible;
+  answer.classList.toggle("is-visible", answerVisible);
+  revealButton.setAttribute("aria-pressed", String(answerVisible));
+  revealButton.setAttribute("aria-label", answerVisible ? "正解を隠す" : "正解を見る");
+}
+
+function setMode(nextMode) {
+  if (nextMode === mode) return;
+  mode = nextMode;
+  const isAnalysis = mode === "analysis";
+
+  tabs.forEach((tab) => {
+    const selected = tab.dataset.mode === mode;
+    tab.classList.toggle("is-active", selected);
+    tab.setAttribute("aria-selected", String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+  });
+
+  scrambleReadout.hidden = !isAnalysis;
+  answer.hidden = isAnalysis || !answerVisible;
+  analysisControls.hidden = !isAnalysis;
+  pairControls.hidden = isAnalysis;
+  cube.classList.toggle("hide-corners", isAnalysis && cornersHidden);
+  drawCube(isAnalysis ? analysisState : pairChallenge.state);
+}
+
+function toggleCorners() {
+  cornersHidden = !cornersHidden;
+  cornersButton.setAttribute("aria-pressed", String(cornersHidden));
+  cornersButton.setAttribute("aria-label", cornersHidden ? "コーナーを表示" : "コーナーを非表示");
+  cube.classList.toggle("hide-corners", cornersHidden && mode === "analysis");
+}
+
+function stopInertia() {
+  cancelAnimationFrame(inertiaFrame);
+  inertiaFrame = 0;
+}
+
+function startInertia() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  stopInertia();
+
+  function frame() {
+    velocityX *= 0.9;
+    velocityY *= 0.9;
+    if (Math.abs(velocityX) + Math.abs(velocityY) < 0.04) {
+      inertiaFrame = 0;
+      return;
+    }
+    yaw += velocityX;
+    pitch -= velocityY;
+    setCubeTransform();
+    inertiaFrame = requestAnimationFrame(frame);
+  }
+
+  inertiaFrame = requestAnimationFrame(frame);
+}
+
+stage.addEventListener("pointerdown", (event) => {
+  stopInertia();
+  stage.setPointerCapture(event.pointerId);
+  pointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  velocityX = 0;
+  velocityY = 0;
+});
+
+stage.addEventListener("pointermove", (event) => {
+  if (!pointer || pointer.id !== event.pointerId) return;
+  const deltaX = event.clientX - pointer.x;
+  const deltaY = event.clientY - pointer.y;
+  pointer.x = event.clientX;
+  pointer.y = event.clientY;
+  velocityX = deltaX * 0.42;
+  velocityY = deltaY * 0.42;
+  yaw += velocityX;
+  pitch -= velocityY;
+  setCubeTransform();
+});
+
+function releasePointer(event) {
+  if (!pointer || pointer.id !== event.pointerId) return;
+  pointer = null;
+  startInertia();
+}
+
+stage.addEventListener("pointerup", releasePointer);
+stage.addEventListener("pointercancel", releasePointer);
+
+stage.addEventListener("keydown", (event) => {
+  const keys = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
+  if (!keys.includes(event.key)) return;
+  event.preventDefault();
+  if (event.key === "ArrowUp") pitch += 8;
+  if (event.key === "ArrowDown") pitch -= 8;
+  if (event.key === "ArrowLeft") yaw -= 8;
+  if (event.key === "ArrowRight") yaw += 8;
+  setCubeTransform();
+});
+
+tabs.forEach((tab, index) => {
+  tab.addEventListener("click", () => setMode(tab.dataset.mode));
+  tab.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const next = tabs[(index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length];
+    next.focus();
+    setMode(next.dataset.mode);
+  });
+});
+
+scrambleButton.addEventListener("click", newScramble);
+cornersButton.addEventListener("click", toggleCorners);
+revealButton.addEventListener("click", toggleAnswer);
+nextPairButton.addEventListener("click", newPair);
+
+buildCube();
+newScramble();
+newPair();
+setCubeTransform();
+
+window.__M2_TRAINER__ = Object.freeze({
+  get mode() { return mode; },
+  get pairChallenge() { return pairChallenge; },
+  get analysisState() { return analysisState; },
+  setMode,
+  newScramble,
+  newPair,
+});
