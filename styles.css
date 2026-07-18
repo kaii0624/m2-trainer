@@ -288,6 +288,84 @@ button {
   display: none;
 }
 
+.timer {
+  width: min(132px, 100%);
+  height: 56px;
+  min-width: 0;
+  justify-self: start;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: center;
+  gap: 7px;
+}
+
+.timer-readout {
+  height: 50px;
+  min-width: 0;
+  display: grid;
+  grid-template-rows: 20px 30px;
+  align-items: center;
+}
+
+.timer-toggle {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: rgba(21, 26, 32, 0.72);
+  color: #9aa4ae;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: transform 100ms ease, color 140ms ease, background-color 140ms ease;
+}
+
+.timer-toggle:active {
+  transform: scale(0.94);
+  background: var(--button-active);
+}
+
+.timer-toggle[aria-pressed="true"] {
+  color: var(--accent);
+  background: rgba(32, 39, 48, 0.82);
+}
+
+.timer-elapsed,
+.timer-history {
+  font-family: "SFMono-Regular", ui-monospace, Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-elapsed {
+  min-width: 0;
+  color: #c0c7ce;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+
+.timer-history {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 10px;
+  align-items: center;
+  color: #69737d;
+  font-size: 8px;
+  line-height: 14px;
+  letter-spacing: -0.055em;
+  white-space: nowrap;
+}
+
+.timer-history span {
+  min-width: 0;
+  text-align: center;
+}
+
 .action {
   display: grid;
   place-items: center;
@@ -307,7 +385,8 @@ button {
 }
 
 .action:focus-visible,
-.tab:focus-visible {
+.tab:focus-visible,
+.timer-toggle:focus-visible {
   outline: 2px solid rgba(141, 182, 255, 0.72);
   outline-offset: 2px;
 }
@@ -375,6 +454,15 @@ button {
   .controls,
   .action-main {
     height: 52px;
+  }
+
+  .timer {
+    height: 52px;
+  }
+
+  .timer-toggle {
+    width: 44px;
+    height: 44px;
   }
 
   .action-main {

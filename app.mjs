@@ -4,6 +4,12 @@ import {
   createEdgeChallenge,
   generateScramble,
 } from "./logic.mjs";
+import {
+  formatElapsedTime,
+  formatRecentTime,
+  normalizeRecentTimes,
+  recordRecentTime,
+} from "./timer.mjs";
 
 const cube = document.querySelector("#cube");
 const stage = document.querySelector("#cube-stage");
@@ -16,7 +22,12 @@ const scrambleButton = document.querySelector("#new-scramble");
 const cornersButton = document.querySelector("#toggle-corners");
 const revealButton = document.querySelector("#reveal-answer");
 const nextEdgeButton = document.querySelector("#next-edge");
+const timerToggle = document.querySelector("#timer-toggle");
+const timerElapsed = document.querySelector("#timer-elapsed");
+const timerHistory = document.querySelector("#timer-history");
 const tabs = [...document.querySelectorAll(".tab")];
+
+const TIMER_STORAGE_KEY = "m2-trainer-recent-times";
 
 const stickerElements = Object.fromEntries(FACES.map((face) => [face, []]));
 let mode = "analysis";
@@ -30,6 +41,11 @@ let pointer = null;
 let inertiaFrame = 0;
 let velocityX = 0;
 let velocityY = 0;
+let timerRunning = false;
+let timerStartedAt = 0;
+let elapsedTime = 0;
+let timerFrame = 0;
+let recentTimes = loadRecentTimes();
 
 function preventBrowserZoom(event) {
   event.preventDefault();
@@ -49,6 +65,74 @@ document.addEventListener("dblclick", preventBrowserZoom, { passive: false });
 document.addEventListener("wheel", (event) => {
   if (event.ctrlKey) preventBrowserZoom(event);
 }, { passive: false });
+
+function loadRecentTimes() {
+  try {
+    return normalizeRecentTimes(JSON.parse(localStorage.getItem(TIMER_STORAGE_KEY)));
+  } catch {
+    return [];
+  }
+}
+
+function saveRecentTimes() {
+  try {
+    localStorage.setItem(TIMER_STORAGE_KEY, JSON.stringify(recentTimes));
+  } catch {
+    // The timer still works when storage is unavailable.
+  }
+}
+
+function drawTimerHistory() {
+  timerHistory.replaceChildren(...recentTimes.map((time) => {
+    const item = document.createElement("span");
+    item.textContent = formatRecentTime(time);
+    return item;
+  }));
+}
+
+function drawElapsedTime(time = elapsedTime) {
+  timerElapsed.value = formatElapsedTime(time);
+  timerElapsed.textContent = timerElapsed.value;
+}
+
+function updateTimer(now) {
+  if (!timerRunning) return;
+  elapsedTime = now - timerStartedAt;
+  drawElapsedTime();
+  timerFrame = requestAnimationFrame(updateTimer);
+}
+
+function startTimer() {
+  if (timerRunning) return;
+  timerRunning = true;
+  elapsedTime = 0;
+  timerStartedAt = performance.now();
+  timerToggle.textContent = "Stop";
+  timerToggle.setAttribute("aria-pressed", "true");
+  timerToggle.setAttribute("aria-label", "タイマーを停止");
+  drawElapsedTime();
+  timerFrame = requestAnimationFrame(updateTimer);
+}
+
+function stopTimer() {
+  if (!timerRunning) return;
+  elapsedTime = performance.now() - timerStartedAt;
+  timerRunning = false;
+  cancelAnimationFrame(timerFrame);
+  timerFrame = 0;
+  recentTimes = recordRecentTime(recentTimes, elapsedTime);
+  saveRecentTimes();
+  drawElapsedTime();
+  drawTimerHistory();
+  timerToggle.textContent = "Start";
+  timerToggle.setAttribute("aria-pressed", "false");
+  timerToggle.setAttribute("aria-label", "タイマーを開始");
+}
+
+function toggleTimer() {
+  if (timerRunning) stopTimer();
+  else startTimer();
+}
 
 function buildCube() {
   for (const face of FACES) {
@@ -234,17 +318,25 @@ scrambleButton.addEventListener("click", newScramble);
 cornersButton.addEventListener("click", toggleCorners);
 revealButton.addEventListener("click", toggleAnswer);
 nextEdgeButton.addEventListener("click", newEdge);
+timerToggle.addEventListener("click", toggleTimer);
 
 buildCube();
 newScramble();
 newEdge();
 setCubeTransform();
+drawElapsedTime();
+drawTimerHistory();
 
 window.__M2_TRAINER__ = Object.freeze({
   get mode() { return mode; },
   get edgeChallenge() { return edgeChallenge; },
   get analysisState() { return analysisState; },
+  get timerRunning() { return timerRunning; },
+  get elapsedTime() { return elapsedTime; },
+  get recentTimes() { return [...recentTimes]; },
   setMode,
   newScramble,
   newEdge,
+  startTimer,
+  stopTimer,
 });
