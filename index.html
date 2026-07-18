@@ -64,7 +64,19 @@
         </div>
 
         <div class="controls controls-analysis" id="controls-analysis">
-          <span></span>
+          <div class="timer" id="timer">
+            <button
+              class="timer-toggle"
+              id="timer-toggle"
+              type="button"
+              aria-label="タイマーを開始"
+              aria-pressed="false"
+            >Start</button>
+            <div class="timer-readout">
+              <output class="timer-elapsed" id="timer-elapsed">0.00</output>
+              <div class="timer-history" id="timer-history" aria-label="直近5件のタイム"></div>
+            </div>
+          </div>
           <button class="action action-main" id="new-scramble" type="button" aria-label="スクランブル">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M19.3 8.4A8 8 0 1 0 20 14" />

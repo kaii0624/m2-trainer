@@ -11,6 +11,15 @@ assert.match(html, /maximum-scale=1/);
 assert.match(html, /user-scalable=no/);
 assert.match(css, /html,\s*body\s*\{[\s\S]*?touch-action:\s*none;/);
 
+for (const id of ["timer-toggle", "timer-elapsed", "timer-history"]) {
+  assert.ok(html.includes(`id="${id}"`), `${id} timer element`);
+}
+
+assert.match(html, /id="timer-toggle"[\s\S]*?>Start<\/button>/);
+assert.match(css, /\.timer\s*\{[\s\S]*?justify-self:\s*start;/);
+assert.ok(app.includes("m2-trainer-recent-times"), "persistent recent times");
+assert.ok(app.includes("requestAnimationFrame(updateTimer)"), "smooth elapsed timer");
+
 const sampledColors = {
   white: "#ecf1ee",
   green: "#2ba241",
