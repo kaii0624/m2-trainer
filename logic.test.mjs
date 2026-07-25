@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import {
+  CORNER_PIECES,
+  CORNER_TARGET_STICKERS,
   EDGE_PIECES,
   FACES,
   TARGET_STICKERS,
   applyScramble,
+  createCornerChallenge,
   createEdgeChallenge,
   createSolvedStickers,
   generateScramble,
@@ -41,6 +44,63 @@ for (let firstIndex = 0; firstIndex < 22; firstIndex += 1) {
   for (const face of FACES) assert.equal(challenge.state[face][4], face);
 }
 
+const expectedCornerColors = {
+  う: ["U", "R", "F"],
+  き: ["F", "U", "R"],
+  さ: ["R", "F", "U"],
+  え: ["U", "F", "L"],
+  か: ["F", "L", "U"],
+  み: ["L", "U", "F"],
+  い: ["U", "B", "R"],
+  た: ["B", "R", "U"],
+  し: ["R", "U", "B"],
+  り: ["D", "F", "R"],
+  く: ["F", "R", "D"],
+  せ: ["R", "D", "F"],
+  ら: ["D", "L", "F"],
+  け: ["F", "D", "L"],
+  む: ["L", "F", "D"],
+  る: ["D", "R", "B"],
+  て: ["B", "D", "R"],
+  す: ["R", "B", "D"],
+  れ: ["D", "B", "L"],
+  つ: ["B", "L", "D"],
+  め: ["L", "D", "B"],
+};
+
+assert.equal(CORNER_PIECES.length, 8);
+assert.equal(CORNER_PIECES.flatMap((piece) => piece.stickers).length, 24);
+assert.equal(CORNER_TARGET_STICKERS.length, 21);
+assert.equal(new Set(CORNER_TARGET_STICKERS.map((target) => target.letter)).size, 21);
+assert.deepEqual(
+  new Set(CORNER_PIECES.flatMap((piece) => piece.stickers).filter((item) => item.buffer).map((item) => item.letter)),
+  new Set(["あ", "ま", "ち"]),
+);
+
+for (let firstIndex = 0; firstIndex < 21; firstIndex += 1) {
+  const random = sequenceRandom([(firstIndex + 0.1) / 21]);
+  const challenge = createCornerChallenge(random);
+  assert.equal(challenge.letter.length, 1);
+  assert.equal(challenge.target.letter, challenge.letter);
+  assert.deepEqual(
+    [challenge.state.U[0], challenge.state.L[0], challenge.state.B[2]],
+    expectedCornerColors[challenge.letter],
+    `${challenge.letter} ULB orientation`,
+  );
+
+  const colored = FACES.flatMap((face) => challenge.state[face]).filter((color) => color !== "X");
+  assert.equal(colored.length, 9);
+  for (const face of FACES) {
+    assert.equal(challenge.state[face][4], face);
+    const nonBlackIndexes = challenge.state[face]
+      .map((color, index) => ({ color, index }))
+      .filter((item) => item.color !== "X")
+      .map((item) => item.index);
+    const expectedIndexes = face === "U" || face === "L" ? [0, 4] : face === "B" ? [2, 4] : [4];
+    assert.deepEqual(nonBlackIndexes, expectedIndexes);
+  }
+}
+
 const scramble = generateScramble(20, sequenceRandom([0.01, 0.34, 0.67, 0.99]));
 assert.equal(scramble.length, 20);
 for (let index = 1; index < scramble.length; index += 1) {
@@ -69,4 +129,4 @@ for (const face of FACES) {
   assert.deepEqual(nonBlack.map((item) => item.index), expectedIndexes);
 }
 
-console.log("M2 logic: ok");
+console.log("BLD logic: ok");
