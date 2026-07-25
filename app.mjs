@@ -1,6 +1,7 @@
 import {
   FACES,
   applyScramble,
+  createCornerChallenge,
   createEdgeChallenge,
   generateScramble,
 } from "./logic.mjs";
@@ -17,26 +18,34 @@ const scrambleReadout = document.querySelector("#scramble");
 const answer = document.querySelector("#answer");
 const answerLetter = document.querySelector("#answer-letter");
 const analysisControls = document.querySelector("#controls-analysis");
-const edgeControls = document.querySelector("#controls-edge");
+const recallControls = document.querySelector("#controls-recall");
 const scrambleButton = document.querySelector("#new-scramble");
 const cornersButton = document.querySelector("#toggle-corners");
+const edgesButton = document.querySelector("#toggle-edges");
 const revealButton = document.querySelector("#reveal-answer");
-const nextEdgeButton = document.querySelector("#next-edge");
+const nextChallengeButton = document.querySelector("#next-challenge");
 const timerToggle = document.querySelector("#timer-toggle");
 const timerElapsed = document.querySelector("#timer-elapsed");
 const timerHistory = document.querySelector("#timer-history");
 const tabs = [...document.querySelectorAll(".tab")];
 
 const TIMER_STORAGE_KEY = "m2-trainer-recent-times";
+const viewByMode = {
+  analysis: { pitch: -24, yaw: -32 },
+  edge: { pitch: -24, yaw: -32 },
+  corner: { pitch: -24, yaw: 148 },
+};
 
 const stickerElements = Object.fromEntries(FACES.map((face) => [face, []]));
 let mode = "analysis";
 let analysisState;
 let edgeChallenge;
+let cornerChallenge;
 let cornersHidden = false;
+let edgesHidden = false;
 let answerVisible = false;
-let pitch = -24;
-let yaw = -32;
+let pitch = viewByMode.analysis.pitch;
+let yaw = viewByMode.analysis.yaw;
 let pointer = null;
 let inertiaFrame = 0;
 let velocityX = 0;
@@ -196,9 +205,25 @@ function hideAnswer() {
 
 function newEdge() {
   edgeChallenge = createEdgeChallenge();
-  answerLetter.textContent = edgeChallenge.letter;
-  hideAnswer();
-  if (mode === "edge") drawCube(edgeChallenge.state);
+  if (mode === "edge") {
+    answerLetter.textContent = edgeChallenge.letter;
+    hideAnswer();
+    drawCube(edgeChallenge.state);
+  }
+}
+
+function newCorner() {
+  cornerChallenge = createCornerChallenge();
+  if (mode === "corner") {
+    answerLetter.textContent = cornerChallenge.letter;
+    hideAnswer();
+    drawCube(cornerChallenge.state);
+  }
+}
+
+function newChallenge() {
+  if (mode === "corner") newCorner();
+  else newEdge();
 }
 
 function toggleAnswer() {
@@ -211,8 +236,12 @@ function toggleAnswer() {
 
 function setMode(nextMode) {
   if (nextMode === mode) return;
+  stopInertia();
+  viewByMode[mode] = { pitch, yaw };
   mode = nextMode;
+  ({ pitch, yaw } = viewByMode[mode]);
   const isAnalysis = mode === "analysis";
+  const challenge = mode === "corner" ? cornerChallenge : edgeChallenge;
 
   tabs.forEach((tab) => {
     const selected = tab.dataset.mode === mode;
@@ -221,19 +250,36 @@ function setMode(nextMode) {
     tab.tabIndex = selected ? 0 : -1;
   });
 
+  hideAnswer();
+  if (!isAnalysis) answerLetter.textContent = challenge.letter;
   scrambleReadout.hidden = !isAnalysis;
   answer.hidden = isAnalysis || !answerVisible;
   analysisControls.hidden = !isAnalysis;
-  edgeControls.hidden = isAnalysis;
-  cube.classList.toggle("hide-corners", isAnalysis && cornersHidden);
-  drawCube(isAnalysis ? analysisState : edgeChallenge.state);
+  recallControls.hidden = isAnalysis;
+  syncPieceVisibility();
+  drawCube(isAnalysis ? analysisState : challenge.state);
+  setCubeTransform();
+}
+
+function syncPieceVisibility() {
+  cornersButton.setAttribute("aria-pressed", String(cornersHidden));
+  cornersButton.setAttribute("aria-label", cornersHidden ? "コーナーを表示" : "コーナーを非表示");
+  edgesButton.setAttribute("aria-pressed", String(edgesHidden));
+  edgesButton.setAttribute("aria-label", edgesHidden ? "エッジを表示" : "エッジを非表示");
+  cube.classList.toggle("hide-corners", cornersHidden && mode === "analysis");
+  cube.classList.toggle("hide-edges", edgesHidden && mode === "analysis");
 }
 
 function toggleCorners() {
   cornersHidden = !cornersHidden;
-  cornersButton.setAttribute("aria-pressed", String(cornersHidden));
-  cornersButton.setAttribute("aria-label", cornersHidden ? "コーナーを表示" : "コーナーを非表示");
-  cube.classList.toggle("hide-corners", cornersHidden && mode === "analysis");
+  if (cornersHidden) edgesHidden = false;
+  syncPieceVisibility();
+}
+
+function toggleEdges() {
+  edgesHidden = !edgesHidden;
+  if (edgesHidden) cornersHidden = false;
+  syncPieceVisibility();
 }
 
 function stopInertia() {
@@ -316,27 +362,36 @@ tabs.forEach((tab, index) => {
 
 scrambleButton.addEventListener("click", newScramble);
 cornersButton.addEventListener("click", toggleCorners);
+edgesButton.addEventListener("click", toggleEdges);
 revealButton.addEventListener("click", toggleAnswer);
-nextEdgeButton.addEventListener("click", newEdge);
+nextChallengeButton.addEventListener("click", newChallenge);
 timerToggle.addEventListener("click", toggleTimer);
 
 buildCube();
 newScramble();
 newEdge();
+newCorner();
 setCubeTransform();
+syncPieceVisibility();
 drawElapsedTime();
 drawTimerHistory();
 
 window.__M2_TRAINER__ = Object.freeze({
   get mode() { return mode; },
   get edgeChallenge() { return edgeChallenge; },
+  get cornerChallenge() { return cornerChallenge; },
   get analysisState() { return analysisState; },
+  get cornersHidden() { return cornersHidden; },
+  get edgesHidden() { return edgesHidden; },
   get timerRunning() { return timerRunning; },
   get elapsedTime() { return elapsedTime; },
   get recentTimes() { return [...recentTimes]; },
   setMode,
   newScramble,
   newEdge,
+  newCorner,
+  toggleCorners,
+  toggleEdges,
   startTimer,
   stopTimer,
 });

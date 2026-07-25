@@ -33,13 +33,36 @@ export const EDGE_PIECES = Object.freeze([
   edge("DL", sticker("れ", "DL", "D", 3), sticker("む", "LD", "L", 7)),
 ]);
 
+export const CORNER_PIECES = Object.freeze([
+  corner("UFR", sticker("う", "UFR", "U", 8), sticker("さ", "RFU", "R", 0), sticker("き", "FUR", "F", 2)),
+  corner("UFL", sticker("え", "UFL", "U", 6), sticker("か", "FLU", "F", 0), sticker("み", "LUF", "L", 2)),
+  corner("ULB", sticker("あ", "ULB", "U", 0, true), sticker("ま", "LBU", "L", 0, true), sticker("ち", "BUL", "B", 2, true)),
+  corner("UBR", sticker("い", "UBR", "U", 2), sticker("た", "BRU", "B", 0), sticker("し", "RUB", "R", 2)),
+  corner("DFR", sticker("り", "DFR", "D", 2), sticker("く", "FRD", "F", 8), sticker("せ", "RDF", "R", 6)),
+  corner("DLF", sticker("ら", "DLF", "D", 0), sticker("む", "LFD", "L", 8), sticker("け", "FDL", "F", 6)),
+  corner("DBL", sticker("れ", "DBL", "D", 6), sticker("つ", "BLD", "B", 8), sticker("め", "LDB", "L", 6)),
+  corner("DRB", sticker("る", "DRB", "D", 8), sticker("す", "RBD", "R", 8), sticker("て", "BDR", "B", 6)),
+]);
+
 export const TARGET_STICKERS = Object.freeze(
   EDGE_PIECES.flatMap((piece) => piece.stickers)
     .filter((item) => !item.buffer)
     .map((item) => Object.freeze({ ...item })),
 );
 
+export const CORNER_TARGET_STICKERS = Object.freeze(
+  CORNER_PIECES.flatMap((piece) => piece.stickers)
+    .filter((item) => !item.buffer)
+    .map((item) => Object.freeze({ ...item })),
+);
+
 const EDGE_BY_ID = new Map(EDGE_PIECES.map((item) => [item.id, item]));
+const CORNER_BY_ID = new Map(CORNER_PIECES.map((item) => [item.id, item]));
+const ULB_BUFFER_SLOTS = Object.freeze([
+  Object.freeze({ face: "U", index: 0 }),
+  Object.freeze({ face: "L", index: 0 }),
+  Object.freeze({ face: "B", index: 2 }),
+]);
 
 function sticker(letter, orientation, face, index, buffer = false) {
   return { letter, orientation, face, index, buffer };
@@ -51,6 +74,11 @@ function edge(id, first, second) {
   first.mate = second.orientation;
   second.mate = first.orientation;
   return Object.freeze({ id, stickers: Object.freeze([Object.freeze(first), Object.freeze(second)]) });
+}
+
+function corner(id, ...stickers) {
+  for (const item of stickers) item.corner = id;
+  return Object.freeze({ id, stickers: Object.freeze(stickers.map((item) => Object.freeze(item))) });
 }
 
 function facePosition(face, row, column) {
@@ -200,6 +228,28 @@ export function createEdgeChallenge(random = Math.random) {
   for (const face of FACES) state[face][4] = face;
   state.D[1] = target.face;
   state.F[7] = mate.face;
+
+  return Object.freeze({
+    target: Object.freeze({ ...target }),
+    state,
+    letter: target.letter,
+  });
+}
+
+export function createCornerChallenge(random = Math.random) {
+  const target = pick(CORNER_TARGET_STICKERS, random);
+  const piece = CORNER_BY_ID.get(target.corner);
+  const targetIndex = piece.stickers.findIndex((item) => item.orientation === target.orientation);
+  const orientedStickers = Array.from(
+    { length: piece.stickers.length },
+    (_, offset) => piece.stickers[(targetIndex + offset) % piece.stickers.length],
+  );
+  const state = emptyFaceState();
+
+  for (const face of FACES) state[face][4] = face;
+  ULB_BUFFER_SLOTS.forEach((slot, index) => {
+    state[slot.face][slot.index] = orientedStickers[index].face;
+  });
 
   return Object.freeze({
     target: Object.freeze({ ...target }),
