@@ -17,12 +17,7 @@ export function formatElapsedTime(value) {
 }
 
 export function formatRecentTime(value) {
-  const milliseconds = safeMilliseconds(value);
-  if (milliseconds < 60_000) return formatElapsedTime(milliseconds);
-
-  const totalSeconds = Math.floor(milliseconds / 1_000);
-  const seconds = String(totalSeconds % 60).padStart(2, "0");
-  return `${Math.floor(totalSeconds / 60)}:${seconds}`;
+  return formatElapsedTime(value);
 }
 
 export function normalizeRecentTimes(value) {
